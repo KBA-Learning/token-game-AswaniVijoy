@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MyToken DApp</title>
+</head>
+<body>
+
+<h2>MyToken Dashboard</h2>
+
+<button onclick="connectWallet()">Connect Wallet</button>
+<br><br>
+
+<button onclick="mintTokens()">Mint 10 Tokens</button>
+<br><br>
+
+<h3>Total Supply: <span id="supply">0</span></h3>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+<script>
+let contract;
+let signer;
+
+const contractAddress = "0x78A02E09D098eB89C2D75343F40045a10619E9A6";
+
+const abi = [
+    "function mint(address to, uint256 amount) public",
+    "function totalSupply() view returns (uint256)"
+];
+
+async function connectWallet() {
+    if (window.ethereum) {
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = await provider.getSigner();
+
+        contract = new ethers.Contract(contractAddress, abi, signer);
+
+        alert("Wallet Connected");
+        getTotalSupply();
+    } else {
+        alert("Install MetaMask");
+    }
+}
+
+async function mintTokens() {
+    if (!contract) {
+        alert("Connect wallet first");
+        return;
+    }
+
+    const address = await signer.getAddress();
+
+    try {
+        const tx = await contract.mint(address, ethers.utils.parseUnits("10", 18));
+        await tx.wait();
+
+        alert("Minted Successfully!");
+        getTotalSupply();
+    } catch (err) {
+        console.error(err);
+        alert("Mint failed (Are you owner?)");
+    }
+}
+
+async function getTotalSupply() {
+    if (!contract) return;
+
+    const supply = await contract.totalSupply();
+    document.getElementById("supply").innerText =
+        ethers.utils.formatUnits(supply, 18);
+}
+</script>
+
+</body>
+</html>
